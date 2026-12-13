@@ -1333,3 +1333,9 @@ CR075 Pages 发布验收：仅上传首页、公共图标及带构建哈希的 J
 - [ ] 合并后由负责人核对 CI 和 Pages 发布记录。
 
 本地验收：141 项前端测试、4 项 API 检查工具测试通过。标准前端构建和 GitHub Pages 子路径构建通过，公开产物白名单检查通过。此前 V4 的五种屏宽与五个模块共 50 组断线及隔离数据浏览器检查均无整页横向溢出。线上默认 API 的证书与 IP 不匹配，真实数据恢复仍待确认。
+
+## CR083 工作台与数据状态优化（2026-12-13）
+
+登记任务：核对线上基线、改进工作台与连接恢复、验证前端测试和 Pages 产物、浏览器检查五模块及窄屏、推送并核实发布。
+
+CR082 已随 PR #66 合入 d42ac3b，线上入口 index-DsqirNye.js。CR083 本地 npm test --workspace @intelligent-quant/frontend 首次 140/141，恢复原连接状态文本后 141/141。按 workflow 子路径构建 633 模块，validate_pages_api.py、test_validate_pages_dist.py、validate_pages_dist.py 和 git diff --check 通过。node artifacts/browser.cjs（本地隔离 Edge）通过 320/390/768/1440 五模块、重连、上涨家数占比与日期跳转检查。真实 check_public_api.py 读到 12 月 11 日批次，327 资产，状态 stale，策略请求曾出现 TLS EOF，未确认完整在线计算。发布以对应合并提交的 Pages Actions 和公网入口复核为准。

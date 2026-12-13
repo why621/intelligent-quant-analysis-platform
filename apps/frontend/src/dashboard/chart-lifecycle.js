@@ -32,8 +32,10 @@ export function createChartLifecycle(definitions, { theme, onError = () => {} })
         onError(name, '')
       } catch (error) {
         console.error('Chart render failed:', name, error)
+        state.chart?.dispose()
+        state.chart = null
         state.loading = null
-        onError(name, '图表暂时无法显示，切换模块可重试；已取得的数据和结果仍可查看。')
+        onError(name, '图表加载失败，请重试。')
       }
     }))
   }
