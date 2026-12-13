@@ -1339,3 +1339,5 @@ CR075 Pages 发布验收：仅上传首页、公共图标及带构建哈希的 J
 登记任务：核对线上基线、改进工作台与连接恢复、验证前端测试和 Pages 产物、浏览器检查五模块及窄屏、推送并核实发布。
 
 CR082 已随 PR #66 合入 d42ac3b，线上入口 index-DsqirNye.js。CR083 本地 npm test --workspace @intelligent-quant/frontend 首次 140/141，恢复原连接状态文本后 141/141。按 workflow 子路径构建 633 模块，validate_pages_api.py、test_validate_pages_dist.py、validate_pages_dist.py 和 git diff --check 通过。node artifacts/browser.cjs（本地隔离 Edge）通过 320/390/768/1440 五模块、重连、上涨家数占比与日期跳转检查。真实 check_public_api.py 读到 12 月 11 日批次，327 资产，状态 stale，策略请求曾出现 TLS EOF，未确认完整在线计算。发布以对应合并提交的 Pages Actions 和公网入口复核为准。
+
+发布回写（2026-12-13）：PR #74 的 build、smoke 均通过，提交 25b3f38 已合入 main b642262。GitHub Actions deploy-pages.yml 49108902805 成功，公网 HTTP 200，JS index-IC-aLnqy.js 和 CSS index-B59t-yPj.css 匹配本地构建。Edge 390px 公网只读复核显示五个标签、299 只有效样本和 34.1% 上涨占比。策略目录重试返回 12 项。未验证全量日更或实盘计算，后续继续跟进 stale 与间歇连接中断。
