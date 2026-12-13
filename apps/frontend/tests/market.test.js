@@ -120,12 +120,14 @@ test('late responses from an earlier reload never overwrite current state', asyn
 
 test('failed reload clears old ready status', async () => {
   const client = makeClient()
-  client.getDataStatus = async () => ({ status: 'ready' })
+  client.getDataStatus = async () => ({ status: 'ready', assetCount: 327, dataContext: { dataVersion: 'old' } })
   const state = useMarket(client)
   await state.initialise()
   client.getDataStatus = async () => null
   await state.initialise()
   assert.equal(state.dataStatus.value.status, 'stale')
+  assert.equal(state.dataStatus.value.dataContext, undefined)
+  assert.equal(state.dataStatus.value.assetCount, null)
   assert.equal(state.connection.live, false)
 })
 

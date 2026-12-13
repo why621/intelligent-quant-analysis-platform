@@ -20,7 +20,7 @@ export function useMarket(client = api) {
     live: false,
     message: '正在连接后端接口'
   })
-  const dataStatus = ref({
+  const initialStatus = {
     status: 'stale',
     timezone: 'Asia/Shanghai',
     source: null,
@@ -28,7 +28,8 @@ export function useMarket(client = api) {
     latestTradeDate: null,
     updatedAt: null,
     message: '等待后端数据接口'
-  })
+  }
+  const dataStatus = ref({ ...initialStatus })
   const assetCatalog = ref([])
   const assetCatalogError = ref('')
   const market = ref({ ...fallbackMarket })
@@ -63,8 +64,7 @@ export function useMarket(client = api) {
     connection.live = false
     connection.message = '正在连接后端接口'
     interfaceStatus.value = interfaceDefinitions.map(item => ({ ...item, state: 'loading', message: '正在加载' }))
-    dataStatus.value = { ...dataStatus.value, status: 'stale', components: {},
-      availability: undefined, latestTradeDate: null, updatedAt: null, message: '等待后端数据接口' }
+    dataStatus.value = { ...initialStatus }
     assetCatalog.value = []
     assetCatalogError.value = ''
     strategies.value = []
@@ -82,7 +82,7 @@ export function useMarket(client = api) {
         assetCatalog.value = value.items
       }],
       [() => client.getMarketOverview(), value => {
-        if (typeof value?.tradeDate !== 'string') throw new ApiError('概览格式无效', { code: 'INVALID_RESPONSE' })
+        if (typeof value?.tradeDate !== 'string' || !Array.isArray(value.indices) || (value.scope && !value.coverage)) throw new ApiError('概览格式无效', { code: 'INVALID_RESPONSE' })
         market.value = value
       }],
       [() => client.getStrategies(), value => {

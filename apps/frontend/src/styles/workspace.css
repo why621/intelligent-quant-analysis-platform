@@ -50,11 +50,17 @@
 .connection-actions { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
 .connection-actions button { min-height: 32px; }
 .connection-diagnostics[open] { flex: 1 0 100%; }
-.research-flow { margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 13px; }
-.research-flow strong { color: var(--accent); }
-.research-flow details { color: var(--muted); }
-.research-flow details[open] { flex: 1 0 100%; }
-.research-flow details p { margin: 4px 0 0; max-width: 72ch; }
+.flow-help { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.flow-help p { max-width: 72ch; margin: 4px 0; }
+.breadth { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.breadth strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.breadth span { color: var(--muted); font-size: 12px; }
+.breadth-bar { width: 100%; display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+.breadth-bar i { background: var(--subtle); }
+.breadth-bar i:first-child { background: var(--up); }
+.breadth-bar i:last-child { background: var(--down); }
+.index-list > div:only-child { display: grid; gap: 4px; border: 0; }
+.index-list > div:only-child b { font-size: clamp(19px, 2vw, 26px); }
 .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; scroll-margin-top: 20px; }
 .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .panel-head h2 { font-size: 21px; margin: 0; }
@@ -193,8 +199,8 @@ html[data-quant-motion=on] button { transition: color .16s, background-color .16
   .brand small { font-size: 11px; }
   .theme-toggle { margin-left: 0; }
   .display-settings .interface-controls { right: 0; width: 200px; }
-  .tabs { overflow-x: auto; flex-wrap: nowrap; min-width: 0; scrollbar-width: thin; padding-bottom: 4px; }
-  .tabs button { padding: 7px 10px; font-size: 13px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
+  .tabs button { padding: 6px 0; font-size: clamp(11px, 3.2vw, 14px); }
   .content { padding: 12px 12px 24px; }
   .hero { padding: 14px; gap: 10px; }
   .hero, .market-grid, .form-stack, .backtest-form, .allocation-form, .ranking-side { grid-template-columns: minmax(0, 1fr); }

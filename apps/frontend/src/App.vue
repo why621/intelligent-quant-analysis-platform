@@ -54,7 +54,8 @@
           <h1>市场与策略研究</h1>
           <p>研究 A 股和场内 ETF 的相关性、策略表现与模拟权重。仅用于教学研究。</p>
           <div class="hero-actions">
-            <button type="button" class="hero-cta" @click="selectTab('correlation')">开始资产研究 ↗</button>
+            <button type="button" class="hero-cta" @click="selectTab('correlation')">选择资产</button>
+            <button type="button" class="secondary" @click="selectTab('backtest')">策略回测</button>
             <details class="hero-details">
               <summary>研究范围与限制</summary>
               <p>当前成分固定名单存在幸存者偏差。强化学习策略仅用于实验回测，长期收益有效性尚未验证。实际行情末日与缺口见资产列表。</p>
@@ -63,7 +64,7 @@
         </div>
         <div class="status-card" :aria-busy="connection.loading">
           <strong>数据发布</strong>
-          <span v-if="connection.live || connection.loading" class="publication-status">{{ connection.loading ? '连接中…' : connection.message }}</span>
+          <span v-if="connection.live || connection.loading" class="publication-status">{{ connection.loading ? connection.message : dataStatus.status === 'ready' ? '已连接' : connection.message }}</span>
           <dl>
             <div><dt>批次目标日</dt><dd>{{ dataStatus.latestTradeDate || '—' }}</dd></div>
             <div><dt>资产池</dt><dd>{{ dataStatus.assetCount ?? (assetCatalog.length || '—') }}</dd></div>
@@ -79,27 +80,25 @@
         </div>
       </section>
 
-      <nav class="research-flow" aria-label="研究流程联动" v-show="activeTab === 'market'">
-        <strong>研究流程</strong>
-        <button class="link-btn" type="button" @click="selectTab('correlation')">相关性选池</button>
-        <button class="link-btn" type="button" @click="selectTab('backtest')">策略回测</button>
-        <button class="link-btn" type="button" @click="selectTab('ranking')">组合排行</button>
-        <button class="link-btn" type="button" @click="selectTab('allocation')">配置重放</button>
-        <details>
-          <summary>联动说明</summary>
-          <p>相关性资产与区间默认同步到回测。排行资产可独立选择，其余配置继承回测。次日配置默认跟随回测的资产、参数和费用。联动只更新草稿，计算需手动提交。</p>
-        </details>
-      </nav>
       <p v-if="workflowNotice" class="notice workflow-notice" role="status">{{ workflowNotice }}</p>
 
       <section id="market" class="panel" role="tabpanel" tabindex="-1" aria-labelledby="tab-market" v-show="activeTab === 'market'">
         <header class="panel-head">
           <div><h2>市场概况</h2></div>
-          <span>{{ market.tradeDate ? `交易日 ${market.tradeDate}` : '等待收盘后日更' }}</span>
+          <span>{{ market.tradeDate ? `交易日 ${market.tradeDate}` : connection.loading ? '正在读取行情…' : '暂无可用行情' }}</span>
         </header>
         <div class="market-grid">
           <article class="card">
             <h3>{{ market.scope ? "沪深300成分宽度" : "市场宽度" }}</h3>
+            <div v-if="breadth" class="breadth">
+              <strong>上涨占比 {{ breadth.share }}%</strong>
+              <span>有效样本 {{ breadth.total }} 只</span>
+              <div class="breadth-bar" aria-hidden="true">
+                <i :style="{ flexGrow: market.advancing }"></i>
+                <i :style="{ flexGrow: market.unchanged }"></i>
+                <i :style="{ flexGrow: market.declining }"></i>
+              </div>
+            </div>
             <div class="metric-list">
               <div><span>上涨家数</span><b class="positive">{{ formatInteger(market.advancing) }}</b></div>
               <div><span>下跌家数</span><b class="negative">{{ formatInteger(market.declining) }}</b></div>
@@ -109,8 +108,8 @@
           </article>
           <article class="card">
             <h3>{{ market.scope ? "沪深300价格指数" : "主流指数" }}</h3>
-            <div class="metric-list">
-              <p v-if="!market.indices.length" class="hint">本批次指数暂不可用，其他有效资产仍可研究。</p>
+            <div class="index-list">
+              <p v-if="!market.indices.length" class="hint">{{ connection.loading ? '正在读取指数…' : '暂无可用指数数据' }}</p>
               <div v-for="index in market.indices" :key="index.symbol">
                 <span>{{ index.name }}<small>{{ index.symbol }}</small></span>
                 <b :class="tone(index.changePct)">
@@ -131,11 +130,15 @@
           </article>
         </div>
         <p v-if="market.scope" class="hint">当前300成分固定名单 · 有效比较 {{ market.coverage.priced }}/300 · 不含ETF；复权收盘变化与价格指数收益口径不同。</p>
-        <p v-if="marketNotice && (connection.live || market.tradeDate)" class="notice" role="status">{{ marketNotice }}</p>
+        <p v-if="marketNotice && !connection.loading" class="notice" role="status">{{ marketNotice }}</p>
         <div class="panel-tools">
           <DataCapability :active="activeTab === 'market' && !connection.loading" :request="{ module: 'overview' }" :version="dataStatus.dataContext?.dataVersion" />
-          <button class="secondary" type="button" :disabled="!dataStatus.latestTradeDate || correlationBusy" @click="workflow.usePublishedRange">以本批截止日开始最近一年研究</button>
+          <button class="secondary" type="button" :disabled="!dataStatus.latestTradeDate || correlationBusy" @click="startAnnualStudy">研究最近一年</button>
         </div>
+        <details class="flow-help">
+          <summary>资产、日期和费用如何同步？</summary>
+          <p>相关性资产与区间默认同步到回测。排行资产可独立选择，其余配置继承回测。次日配置默认跟随回测的资产、参数和费用。联动只更新草稿，计算需手动提交。</p>
+        </details>
       </section>
 
       <section id="correlation" class="panel" role="tabpanel" tabindex="-1" aria-labelledby="tab-correlation" v-show="activeTab === 'correlation'">
@@ -180,7 +183,7 @@
             <p v-if="correlationResult?.matrix.some(row => row.some(value => value == null))" class="hint">
               部分资产对无有效相关系数，留空显示；未以 0 代替。
             </p>
-            <p v-if="chartErrors.correlation" class="error" role="alert">{{ chartErrors.correlation }}</p>
+            <p v-if="chartErrors.correlation" class="error" role="alert">{{ chartErrors.correlation }} <button type="button" @click="resizeCharts">重试图表</button></p>
             <div v-show="correlationResult" ref="correlationChart" class="chart"></div>
             <p v-if="!correlationResult" class="result-placeholder" :class="{ 'reserves-chart': correlationBusy }">
               {{ correlationBusy ? '正在计算相关矩阵…' : '选定资产和研究区间后，计算相关矩阵。' }}
@@ -307,7 +310,7 @@
               {{ backtestJob.request.symbols.join('、') }} · 参数 {{ formatParameters(backtestJob.request.parameters) }}
             </p>
             <p v-if="backtestJob?.request" class="hint">本次资金 {{ money(backtestJob.request.initialCapitalCny) }} · 预留现金 {{ backtestJob.request.cashPct ?? 0 }}% · {{ costsLabel(backtestJob.request.tradingCosts) }}</p>
-            <p v-if="chartErrors.equity" class="error" role="alert">{{ chartErrors.equity }}</p>
+            <p v-if="chartErrors.equity" class="error" role="alert">{{ chartErrors.equity }} <button type="button" @click="resizeCharts">重试图表</button></p>
             <div v-if="backtestResult" class="result-grid">
               <div><span>总收益率</span><b :class="tone(backtestMetrics?.totalReturnPct)">{{ formatPct(backtestMetrics?.totalReturnPct) }}</b></div>
               <div><span>年化收益率</span><b :class="tone(backtestMetrics?.annualizedReturnPct)">{{ formatPct(backtestMetrics?.annualizedReturnPct) }}</b></div>
@@ -332,6 +335,7 @@
               </div>
               <p class="hint">净值图三角标记代表实际买卖成交，逐笔记录见下表。总成本 = 费用 + 滑点；基准不计成本。可结合持仓曲线判断空仓和进出时机，不把收益差异直接当作精确归因。</p>
               <p v-if="!backtestResult?.accountCurve?.length" class="hint">该历史任务未记录每日持仓和成本分项，显示“未记录”，不会补造为 0。</p>
+              <p v-if="chartErrors.exposure" class="error" role="alert">{{ chartErrors.exposure }} <button type="button" @click="resizeCharts">重试图表</button></p>
               <div v-show="backtestResult?.accountCurve?.length" ref="exposureChart" class="chart exposure-chart"></div>
               <div v-if="lastAccount" class="hint">期末持仓 {{ plainPct(lastAccount.exposurePct) }} · 现金 {{ money(lastAccount.cashCny) }}；{{ lastAccount.positions.map(item => `${item.symbol} ${plainPct(item.weightPct)}`).join(' / ') || '无资产持仓' }}</div>
               <details class="trade-details"><summary>查看成交明细（{{ backtestResult?.trades?.length || 0 }} 笔）</summary><div class="table-card"><table><thead><tr><th>日期</th><th>资产</th><th>方向</th><th>成交价</th><th>数量</th><th>费用</th><th>滑点成本</th></tr></thead><tbody><tr v-for="(trade, index) in (backtestResult?.trades || [])" :key="index"><td>{{ trade.date }}</td><td>{{ trade.symbol }}</td><td>{{ trade.side === 'buy' ? '买入' : '卖出' }}</td><td>{{ formatNumber(trade.price) }}</td><td>{{ formatNumber(trade.quantity) }}</td><td>{{ money(trade.feeCny) }}</td><td>{{ money(trade.slippageCny) }}</td></tr><tr v-if="!backtestResult?.trades?.length"><td colspan="7">本次没有成交记录。</td></tr></tbody></table></div></details>
@@ -466,7 +470,7 @@
             </span></div>
             <p v-if="allocation.resultStale.value" class="notice">草稿已变化，下方仍是上一次提交的模拟结果，请重新生成。</p>
             <p v-if="allocation.resultRequest.value" class="hint">本次配置：{{ allocation.resultRequest.value.strategyId }} · {{ allocation.resultRequest.value.symbols.join('、') }} · 起点 {{ allocation.resultRequest.value.startDate }} · 参数 {{ formatParameters(allocation.resultRequest.value.parameters) }} · {{ costsLabel(allocation.resultRequest.value.tradingCosts) }}</p>
-            <p v-if="chartErrors.allocation" class="error" role="alert">{{ chartErrors.allocation }}</p>
+            <p v-if="chartErrors.allocation" class="error" role="alert">{{ chartErrors.allocation }} <button type="button" @click="resizeCharts">重试图表</button></p>
             <div v-show="allocationResult" ref="allocationChart" class="chart small"></div>
             <p v-if="!allocationResult" class="result-placeholder" :class="{ 'reserves-chart': allocationBusy }">
               {{ allocationBusy ? '正在生成模拟权重…' : '确认资产、策略和现金比例后，生成模拟权重。' }}
@@ -575,10 +579,24 @@ let mounted = false
 const tabs = WORKSPACE_TABS
 const navigation = useWorkspaceNavigation()
 const { activeTab } = navigation
-function selectTab(id) { navigation.select(id) }
+function selectTab(id) {
+  if (navigation.select(id)) window.scrollTo(0, 0)
+}
+function startAnnualStudy() {
+  workflow.usePublishedRange()
+  selectTab('correlation')
+  void focusPanel()
+}
+const breadth = computed(() => {
+  const { advancing, unchanged, declining } = market.value
+  const counts = [advancing, unchanged, declining]
+  if (!counts.every(n => Number.isInteger(n) && n >= 0)) return null
+  const total = advancing + unchanged + declining
+  return total ? { total, share: (100 * advancing / total).toFixed(1) } : null
+})
 async function focusPanel() {
   await nextTick()
-  document.getElementById(activeTab.value)?.focus({ preventScroll: true })
+  document.getElementById(activeTab.value)?.focus()
 }
 function handleTabKey(event, index) {
   let next
